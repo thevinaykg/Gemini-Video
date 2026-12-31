@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Midnight Cover-Up — Animated Short</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 720px;
+      height: 1280px;
+      overflow: hidden;
+      background: #070b14;
+      font-family: Inter, sans-serif;
+    }
+    #root {
+      position: relative;
+      width: 720px;
+      height: 1280px;
+      overflow: hidden;
+      background: #070b14;
+    }
+
+    /* Base clip container — never tween display/visibility/autoAlpha on .clip itself */
+    .clip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 720px;
+      height: 1280px;
+      overflow: hidden;
+    }
+
+    .cam {
+      position: absolute;
+      inset: 0;
+      width: 720px;
+      height: 1280px;
+      transform-origin: 50% 50%;
+      will-change: transform, opacity, filter;
+    }
+
+    .cam img.plate {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 720px;
+      height: 1280px;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Cinematic overlays & atmospheric FX */
+    .vignette-cool {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 42%, rgba(25, 55, 110, 0) 40%, rgba(7, 14, 34, 0.72) 100%);
+    }
+    .vignette-warm {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 45%, rgba(255, 210, 120, 0.14) 0%, rgba(255, 165, 65, 0) 50%, rgba(28, 12, 4, 0.56) 100%);
+    }
+    .warm-grade-wash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255, 200, 110, 0.36) 0%, rgba(255, 155, 70, 0.22) 55%, rgba(90, 42, 18, 0.28) 100%);
+      mix-blend-mode: soft-light;
+    }
+    .warm-gold-tint {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 52% 38%, rgba(255, 224, 150, 0.36) 0%, rgba(255, 168, 72, 0.14) 45%, rgba(18, 10, 4, 0.22) 100%);
+      mix-blend-mode: screen;
+    }
+    .cool-tint {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(40, 82, 165, 0.24) 0%, rgba(16, 36, 86, 0.28) 100%);
+      mix-blend-mode: multiply;
+    }
+
+    /* Buzz vibration arcs around phone */
+    .buzz-ring {
+      position: absolute;
+      left: 31%;
+      top: 60%;
+      width: 220px;
+      height: 110px;
+      margin-left: -110px;
+      margin-top: -55px;
+      border: 4px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      pointer-events: none;
+      box-shadow: 0 0 18px rgba(170, 220, 255, 0.7);
+      opacity: 0;
+    }
+
+    /* Phone white screen glow pulse */
+    .phone-glow {
+      position: absolute;
+      left: 110px;
+      top: 690px;
+      width: 340px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(220, 240, 255, 0.7) 0%, rgba(130, 190, 255, 0.22) 45%, rgba(130, 190, 255, 0) 75%);
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0;
+    }
+
+    /* Scissors metallic glint streak */
+    .scissors-glint {
+      position: absolute;
+      left: 495px;
+      top: 610px;
+      width: 110px;
+      height: 110px;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .scissors-glint::before,
+    .scissors-glint::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,252,230,0.95) 50%, rgba(255,255,255,0) 100%);
+      border-radius: 999px;
+      transform: translate(-50%, -50%);
+    }
+    .scissors-glint::before { width: 120px; height: 5px; transform: translate(-50%, -50%) rotate(-35deg); }
+    .scissors-glint::after  { width: 85px; height: 4px;  transform: translate(-50%, -50%) rotate(55deg); }
+
+    /* Lamp dark overlay that opens when Leo clicks lamp on */
+    .room-dark-veil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 86% 42%, rgba(8, 12, 26, 0.45) 0%, rgba(5, 8, 18, 0.90) 68%);
+      opacity: 0;
+    }
+
+    /* Under-door warm light flicker & shadow sweep */
+    .underdoor-glow {
+      position: absolute;
+      left: 465px;
+      top: 760px;
+      width: 240px;
+      height: 130px;
+      background: radial-gradient(ellipse at 50% 40%, rgba(255, 198, 95, 0.72) 0%, rgba(255, 150, 50, 0.25) 50%, rgba(255, 120, 30, 0) 80%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+      opacity: 0.45;
+    }
+    .door-edge-flicker {
+      position: absolute;
+      left: 550px;
+      top: 120px;
+      width: 110px;
+      height: 820px;
+      background: linear-gradient(90deg, rgba(255, 188, 90, 0) 0%, rgba(255, 198, 100, 0.48) 50%, rgba(255, 188, 90, 0) 100%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+      opacity: 0.4;
+    }
+    .shadow-sweep {
+      position: absolute;
+      left: 520px;
+      top: 140px;
+      width: 180px;
+      height: 920px;
+      background: radial-gradient(ellipse at 50% 50%, rgba(6, 8, 18, 0.85) 0%, rgba(6, 8, 18, 0) 70%);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Glistening tear highlight sliding down Maya's cheek */
+    .tear-drop {
+      position: absolute;
+      left: 294px;
+      top: 538px;
+      width: 10px;
+      height: 18px;
+      border-radius: 50% 50% 55% 55% / 70% 70% 35% 35%;
+      background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.95) 0%, rgba(205,232,255,0.75) 50%, rgba(160,205,255,0.2) 100%);
+      box-shadow: 0 0 10px rgba(210, 238, 255, 0.85);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Heartbeat dark pulse ring */
+    .heartbeat-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0) 32%, rgba(8, 16, 40, 0.82) 100%);
+      opacity: 0;
+    }
+
+    /* Golden light wedge pouring through cracking door */
+    .door-crack-bloom {
+      position: absolute;
+      left: 230px;
+      top: 60px;
+      width: 240px;
+      height: 1120px;
+      background: radial-gradient(ellipse at 50% 46%, rgba(255, 224, 145, 0.92) 0%, rgba(255, 182, 78, 0.45) 45%, rgba(255, 150, 40, 0) 78%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+      transform-origin: 50% 50%;
+      opacity: 0.2;
+    }
+
+    /* Warm reveal flash */
+    #fx-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 46%, #fff9e6 0%, #ffd584 48%, #f5a640 100%);
+      opacity: 0;
+      z-index: 40;
+    }
+
+    /* Whip-pan dark speed flash */
+    #fx-dip {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: #060912;
+      opacity: 0;
+      z-index: 38;
+    }
+
+    /* Candle flame halo */
+    .candle-halo {
+      position: absolute;
+      left: 451px;
+      top: 682px;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 240, 175, 0.82) 0%, rgba(255, 178, 70, 0.36) 35%, rgba(255, 140, 30, 0) 72%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    /* Floating bokeh & dust canvas */
+    .particle-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .bokeh-orb {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 240, 190, 0.85) 0%, rgba(255, 192, 90, 0.28) 55%, rgba(255, 160, 50, 0) 100%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+    .sparkle-dot {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      margin-left: -14px;
+      margin-top: -14px;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(255,253,238,0.98) 0%, rgba(255,226,145,0.65) 18%, rgba(255,198,90,0) 62%);
+      border-radius: 50%;
+      mix-blend-mode: screen;
+    }
+    .sparkle-dot::before,
+    .sparkle-dot::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,252,235,0.95) 50%, rgba(255,255,255,0) 100%);
+      transform: translate(-50%, -50%);
+    }
+    .sparkle-dot::before { width: 32px; height: 2px; }
+    .sparkle-dot::after  { width: 2px; height: 32px; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,252,235,0.95) 50%, rgba(255,255,255,0) 100%); }
+
+    /* Comedic tiny tape-pop star glint right on the curling tape edge on Leo's nose */
+    .pop-burst {
+      position: absolute;
+      left: 332px;
+      top: 468px;
+      width: 48px;
+      height: 48px;
+      margin-left: -24px;
+      margin-top: -24px;
+      pointer-events: none;
+      opacity: 0;
+      mix-blend-mode: screen;
+    }
+    .pop-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,252,230,0.95) 0%, rgba(255,220,125,0.5) 28%, rgba(255,190,80,0) 70%);
+    }
+    .pop-ring::before,
+    .pop-ring::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,240,0.95) 50%, rgba(255,255,255,0) 100%);
+      transform: translate(-50%, -50%);
+    }
+    .pop-ring::before { width: 46px; height: 2.5px; }
+    .pop-ring::after  { width: 2.5px; height: 46px; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,240,0.95) 50%, rgba(255,255,255,0) 100%); }
+
+    /* Subtle end fade */
+    #fx-cinema-bars {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.28);
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-start="0" data-duration="28" data-width="720" data-height="1280" data-fps="24">
+
+    <!-- ==================== BEAT 1: HOOK (0:00–0:02) ==================== -->
+    <!-- 1a: Vibrating phone face-up next to black velvet bag (0.00–0.65s) -->
+    <div id="s1a" class="clip" data-start="0" data-duration="0.65" data-track-index="1" style="z-index:1;">
+      <div id="s1a-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_01a_phone.jpg" alt="Buzzing phone beside velvet pouch" />
+        <div id="s1a-glow" class="phone-glow"></div>
+        <div id="s1a-ring1" class="buzz-ring"></div>
+        <div id="s1a-ring2" class="buzz-ring"></div>
+        <div class="vignette-warm"></div>
+      </div>
+    </div>
+
+    <!-- 1b: Whip-pan to Leo flipping phone in panic (0.65–1.35s) -->
+    <div id="s1b" class="clip" data-start="0.65" data-duration="0.70" data-track-index="1" style="z-index:2;">
+      <div id="s1b-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_01b_leo_panic.jpg" alt="Leo panicking and flipping phone" />
+        <div class="vignette-warm"></div>
+      </div>
+    </div>
+
+    <!-- 1c: Push-in on Maya peeking around doorframe (1.35–2.00s) -->
+    <div id="s1c" class="clip" data-start="1.35" data-duration="0.65" data-track-index="1" style="z-index:3;">
+      <div id="s1c-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_01c_maya_peek.jpg" alt="Maya peeking suspiciously" />
+        <div class="vignette-cool"></div>
+      </div>
+    </div>
+
+    <!-- ==================== BEAT 2: SPARE ROOM COVER-UP (0:02–0:06) ==================== -->
+    <!-- 2a: Dark push on locked spare-room door edge (2.00–3.00s) -->
+    <div id="s2a" class="clip" data-start="2" data-duration="1" data-track-index="1" style="z-index:4;">
+      <div id="s2a-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_02b_leo_scissors.jpg" alt="Spare room door locked" />
+        <div class="cool-tint"></div>
+        <div id="s2a-dark" class="room-dark-veil"></div>
+        <div class="vignette-cool"></div>
+      </div>
+    </div>
+
+    <!-- 2b: Warm lamp snaps on — Leo guilty shoulders, scissors glint & tape (3.00–6.00s) -->
+    <div id="s2b" class="clip" data-start="3" data-duration="3" data-track-index="1" style="z-index:5;">
+      <div id="s2b-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_02b_leo_scissors.jpg" alt="Leo with scissors and silver tape" />
+        <div id="s2b-lamp-veil" class="room-dark-veil"></div>
+        <div id="s2b-glint1" class="scissors-glint"></div>
+        <div id="s2b-glint2" class="scissors-glint"></div>
+        <div class="vignette-cool"></div>
+      </div>
+    </div>
+
+    <!-- ==================== BEAT 3: DARK HALLWAY STALKING (0:06–0:10) ==================== -->
+    <!-- 3a: Low tracking shot on fuzzy socks & wooden ladle (6.00–7.75s) -->
+    <div id="s3a" class="clip" data-start="6" data-duration="1.75" data-track-index="1" style="z-index:6;">
+      <div id="s3a-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_03a_fuzzy_socks.jpg" alt="Maya creeping in fuzzy socks" />
+        <div id="s3a-glow" class="underdoor-glow"></div>
+        <div class="vignette-cool"></div>
+      </div>
+    </div>
+
+    <!-- 3b: Maya holding ladle, light flickering + shadow + THUD shake (7.75–10.00s) -->
+    <div id="s3b" class="clip" data-start="7.75" data-duration="2.25" data-track-index="1" style="z-index:7;">
+      <div id="s3b-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_03b_maya_ladle.jpg" alt="Maya clutching ladle nervously" />
+        <div id="s3b-edge" class="door-edge-flicker"></div>
+        <div id="s3b-shadow" class="shadow-sweep"></div>
+        <div id="s3b-hb" class="heartbeat-vignette"></div>
+        <div class="vignette-cool"></div>
+      </div>
+    </div>
+
+    <!-- ==================== BEAT 4: HEARTBREAK (0:10–0:14) ==================== -->
+    <!-- 4: Slow push-in in cool blue shadows + tear sliding down cheek -->
+    <div id="s4" class="clip" data-start="10" data-duration="4" data-track-index="1" style="z-index:8;">
+      <div id="s4-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_04_maya_heartbreak.jpg" alt="Maya heartbroken with a tear" />
+        <div class="cool-tint"></div>
+        <div id="s4-tear" class="tear-drop"></div>
+        <div id="s4-hb" class="heartbeat-vignette"></div>
+        <div class="vignette-cool"></div>
+      </div>
+    </div>
+
+    <!-- ==================== BEAT 5: PEAK SUSPENSE (0:14–0:19) ==================== -->
+    <!-- 5a: Extreme close-up trembling brass key turning (14.00–16.65s) -->
+    <div id="s5a" class="clip" data-start="14" data-duration="2.65" data-track-index="1" style="z-index:9;">
+      <div id="s5a-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_05a_brass_key.jpg" alt="Brass key turning in lock" />
+        <div id="s5a-sliver" class="door-edge-flicker" style="left:315px;width:90px;"></div>
+        <div class="vignette-cool"></div>
+      </div>
+    </div>
+
+    <!-- 5b: Slow OTS POV as door cracks open revealing golden mystery (16.65–19.00s) -->
+    <div id="s5b" class="clip" data-start="16.65" data-duration="2.35" data-track-index="1" style="z-index:10;">
+      <div id="s5b-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_05b_door_crack.jpg" alt="Door cracking open to warm glow" />
+        <div id="s5b-bloom" class="door-crack-bloom"></div>
+        <div id="s5b-dust" class="particle-layer"></div>
+        <div class="vignette-cool"></div>
+      </div>
+    </div>
+
+    <!-- ==================== BEAT 6: THE REVEAL (0:19–0:24) ==================== -->
+    <!-- 6a: Door swings wide — warm fairy lights, tape chaos, cake & ring box (19.00–21.75s) -->
+    <div id="s6a" class="clip" data-start="19" data-duration="2.75" data-track-index="1" style="z-index:11;">
+      <div id="s6a-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_06a_reveal_wide.jpg" alt="Leo tangled in tape with cake and ring box" />
+        <div id="s6a-candle" class="candle-halo"></div>
+        <div id="s6a-bokeh" class="particle-layer"></div>
+        <div class="vignette-warm"></div>
+      </div>
+    </div>
+
+    <!-- 6b: Comedic punch-in on Leo's wide eyes, ring box & tape curl pop (21.75–24.00s) -->
+    <div id="s6b" class="clip" data-start="21.75" data-duration="2.25" data-track-index="1" style="z-index:12;">
+      <div id="s6b-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_06a_reveal_wide.jpg" alt="Close-up on Leo's wide blinking eyes" />
+        <div id="s6b-candle" class="candle-halo"></div>
+        <div id="s6b-pop" class="pop-burst"><div class="pop-ring"></div></div>
+        <div id="s6b-bokeh" class="particle-layer"></div>
+        <div class="vignette-warm"></div>
+      </div>
+    </div>
+
+    <!-- ==================== BEAT 7: BUTTON (0:24–0:28) ==================== -->
+    <!-- 7a: Warm fairy-light melt on Maya (cool heartbreak -> golden joy!) (24.00–25.75s) -->
+    <div id="s7a" class="clip" data-start="24" data-duration="1.75" data-track-index="1" style="z-index:13;">
+      <div id="s7a-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_04_maya_heartbreak.jpg" alt="Maya melting in warm golden light" />
+        <div id="s7a-warm-wash" class="warm-grade-wash"></div>
+        <div id="s7a-gold" class="warm-gold-tint"></div>
+        <div id="s7a-bokeh" class="particle-layer"></div>
+        <div class="vignette-warm"></div>
+      </div>
+    </div>
+
+    <!-- 7b: Cozy macro hold on handmade cake, candle & sparkling ring (25.75–27.00s) -->
+    <div id="s7b" class="clip" data-start="25.75" data-duration="1.25" data-track-index="1" style="z-index:14;">
+      <div id="s7b-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_06a_reveal_wide.jpg" alt="Close-up on handmade cake and ring" />
+        <div id="s7b-candle" class="candle-halo"></div>
+        <div id="s7b-sparkles" class="particle-layer"></div>
+        <div class="vignette-warm"></div>
+      </div>
+    </div>
+
+    <!-- 7c: Cheeky final peek & innocent frosting button (27.00–28.00s) -->
+    <div id="s7c" class="clip" data-start="27" data-duration="1" data-track-index="1" style="z-index:15;">
+      <div id="s7c-cam" class="cam" data-layout-allow-overflow>
+        <img class="plate" src="assets/frames/shot_01c_maya_peek.jpg" alt="Maya cheeky innocent peek" />
+        <div class="warm-grade-wash"></div>
+        <div class="warm-gold-tint"></div>
+        <div id="s7c-bokeh" class="particle-layer"></div>
+        <div class="vignette-warm"></div>
+      </div>
+    </div>
+
+    <!-- Global transition & cinema overlays -->
+    <div id="fx-dip" data-layout-ignore></div>
+    <div id="fx-flash" data-layout-ignore></div>
+    <div id="fx-cinema-bars" data-layout-ignore></div>
+
+    <!-- ==================== AUDIO TRACKS ==================== -->
+    <!-- Track 3: Synchronized 28s score bed (pizzicato pulse, thud, lonely piano, dead silence 14-19s, harp swell, warm romantic chord, cheeky pop) -->
+    <audio id="aud-score" class="clip" src="assets/audio/score_bed.mp3" data-start="0" data-duration="28" data-volume="0.88" data-track-index="3"></audio>
+
+    <!-- Track 4: Primary foley & SFX (Openverse CC0/CC BY via media-use) -->
+    <audio id="aud-buzz"      class="clip" src="assets/audio/sfx_001.mp3" data-start="0.02"  data-duration="0.68" data-volume="0.62" data-fade-out="0.08" data-track-index="4"></audio>
+    <audio id="aud-lock1"     class="clip" src="assets/audio/sfx_008.mp3" data-start="2.18"  data-duration="0.36" data-volume="0.72" data-track-index="4"></audio>
+    <audio id="aud-snip"      class="clip" src="assets/audio/sfx_002.mp3" data-start="3.40"  data-duration="2.10" data-volume="0.52" data-fade-in="0.05" data-fade-out="0.25" data-track-index="4"></audio>
+    <audio id="aud-creak1"    class="clip" src="assets/audio/sfx_007.mp3" data-start="6.25"  data-duration="1.80" data-volume="0.48" data-fade-in="0.08" data-fade-out="0.30" data-track-index="4"></audio>
+    <audio id="aud-heartbeat" class="clip" src="assets/audio/sfx_003.mp3" data-start="8.90"  data-duration="4.90" data-volume="0.60" data-fade-in="0.50" data-fade-out="0.45" data-track-index="4"></audio>
+    <audio id="aud-keyclick"  class="clip" src="assets/audio/sfx_008.mp3" data-start="15.35" data-duration="0.36" data-volume="0.82" data-track-index="4"></audio>
+    <audio id="aud-doorcreak" class="clip" src="assets/audio/sfx_004.mp3" data-start="17.00" data-duration="0.98" data-volume="0.68" data-fade-out="0.15" data-track-index="4"></audio>
+    <audio id="aud-harp"      class="clip" src="assets/audio/sfx_009.mp3" data-start="19.02" data-duration="2.55" data-volume="0.65" data-fade-out="0.45" data-track-index="4"></audio>
+    <audio id="aud-pop"       class="clip" src="assets/audio/sfx_010.mp3" data-start="22.15" data-duration="0.70" data-volume="0.72" data-track-index="4"></audio>
+    <audio id="aud-sparkle2"  class="clip" src="assets/audio/sfx_012.mp3" data-start="24.08" data-duration="3.20" data-volume="0.30" data-fade-in="0.25" data-fade-out="0.80" data-track-index="4"></audio>
+
+    <!-- Track 5: Overlapping accent SFX -->
+    <audio id="aud-whoosh1"   class="clip" src="assets/audio/sfx_011.mp3" data-start="0.62"  data-duration="0.55" data-volume="0.45" data-fade-out="0.15" data-track-index="5"></audio>
+    <audio id="aud-boom"      class="clip" src="assets/audio/sfx_005.mp3" data-start="0.65"  data-duration="1.65" data-volume="0.46" data-fade-out="0.45" data-track-index="6"></audio>
+    <audio id="aud-clock"     class="clip" src="assets/audio/sfx_006.mp3" data-start="2.45"  data-duration="3.50" data-volume="0.26" data-fade-in="0.20" data-fade-out="0.35" data-track-index="5"></audio>
+    <audio id="aud-sparkle1"  class="clip" src="assets/audio/sfx_012.mp3" data-start="19.12" data-duration="2.80" data-volume="0.45" data-fade-out="0.60" data-track-index="5"></audio>
+  </div>
+
+  <script>
+    // Deterministic seeded PRNG so every render frame is identical
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function spawnBokeh(containerId, count, seed, minSize, maxSize, minY, maxY, baseAlpha) {
+      const box = document.getElementById(containerId);
+      const rand = mulberry32(seed);
+      const els = [];
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement("div");
+        el.className = "bokeh-orb";
+        const size = minSize + rand() * (maxSize - minSize);
+        const x = rand() * 720;
+        const y = minY + rand() * (maxY - minY);
+        el.style.width = size + "px";
+        el.style.height = size + "px";
+        el.style.left = (x - size / 2) + "px";
+        el.style.top = (y - size / 2) + "px";
+        el.style.opacity = String((baseAlpha * (0.35 + rand() * 0.65)).toFixed(3));
+        box.appendChild(el);
+        els.push({ el, dy: -(18 + rand() * 48), dx: (rand() - 0.5) * 28, op: parseFloat(el.style.opacity) });
+      }
+      return els;
+    }
+
+    function spawnSparkles(containerId, coords) {
+      const box = document.getElementById(containerId);
+      return coords.map(([x, y, s]) => {
+        const el = document.createElement("div");
+        el.className = "sparkle-dot";
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.style.transform = "scale(" + s + ")";
+        box.appendChild(el);
+        return el;
+      });
+    }
+
+    const dust5b   = spawnBokeh("s5b-dust",   16, 101, 6, 18, 120, 1080, 0.72);
+    const bokeh6a  = spawnBokeh("s6a-bokeh",  22, 202, 16, 64, 40, 1050, 0.55);
+    const bokeh6b  = spawnBokeh("s6b-bokeh",  16, 303, 22, 74, 40, 1180, 0.48);
+    const bokeh7a  = spawnBokeh("s7a-bokeh",  20, 404, 18, 68, 80, 1160, 0.55);
+    const bokeh7c  = spawnBokeh("s7c-bokeh",  14, 505, 18, 56, 60, 1060, 0.50);
+    const ringSparks = spawnSparkles("s7b-sparkles", [
+      [422, 578, 1.15], [404, 594, 0.72], [446, 566, 0.65],
+      [452, 682, 0.92], [488, 650, 0.62], [385, 652, 0.58]
+    ]);
+
+    const tl = gsap.timeline({ paused: true });
+
+    // ==================== BEAT 1: HOOK (0.00–2.00s) ====================
+    // 1a: Snappy tight close-up on vibrating phone + buzz arcs
+    tl.fromTo("#s1a-cam", { scale: 1.04, x: 0, y: 0 }, { scale: 1.16, duration: 0.65, ease: "power2.out" }, 0);
+    // Deterministic crisp buzzer shake bursts (bzz-bzz!)
+    const buzzOffsets = [
+      [0.02, -7, 3], [0.06, 8, -2], [0.10, -8, 2], [0.14, 7, -3], [0.18, -5, 1], [0.22, 0, 0],
+      [0.34, -8, 3], [0.38, 9, -3], [0.42, -7, 2], [0.46, 6, -2], [0.50, -3, 1], [0.54, 0, 0]
+    ];
+    buzzOffsets.forEach(([t, x, y]) => {
+      tl.to("#s1a-cam", { x, y, duration: 0.038, ease: "none" }, t);
+    });
+    tl.fromTo("#s1a-glow", { opacity: 0.15 }, { opacity: 0.95, duration: 0.08, yoyo: true, repeat: 3, ease: "power1.inOut" }, 0.02);
+    tl.fromTo("#s1a-ring1", { opacity: 0.9, scale: 0.72 }, { opacity: 0, scale: 1.65, duration: 0.28, ease: "power2.out" }, 0.02);
+    tl.fromTo("#s1a-ring2", { opacity: 0.85, scale: 0.72 }, { opacity: 0, scale: 1.75, duration: 0.28, ease: "power2.out" }, 0.34);
+
+    // 1b: Whip-pan right-to-left into Leo's panicked eyes
+    tl.fromTo("#s1b-cam",
+      { x: 180, scale: 1.12, filter: "blur(14px)" },
+      { x: 0, scale: 1.04, filter: "blur(0px)", duration: 0.16, ease: "expo.out" },
+      0.65
+    );
+    tl.to("#s1b-cam", { scale: 1.14, y: -14, duration: 0.54, ease: "power2.in" }, 0.81);
+
+    // 1c: Whip-pan into Maya peeking & narrowing eyes
+    tl.fromTo("#s1c-cam",
+      { x: -150, scale: 1.08, filter: "blur(12px)" },
+      { x: 0, scale: 1.06, filter: "blur(0px)", duration: 0.14, ease: "expo.out" },
+      1.35
+    );
+    tl.to("#s1c-cam", { scale: 1.24, x: -18, y: 18, duration: 0.51, ease: "power3.out" }, 1.49);
+
+    // ==================== BEAT 2: SPARE ROOM COVER-UP (2.00–6.00s) ====================
+    // 2a: Quick dark dip cut into locked spare-room door side
+    tl.fromTo("#fx-dip", { opacity: 0.65 }, { opacity: 0, duration: 0.18, ease: "power2.out", immediateRender: false }, 2.00);
+    tl.fromTo("#s2a-dark", { opacity: 0.88 }, { opacity: 0.72, duration: 0.95, ease: "power1.inOut" }, 2.00);
+    tl.fromTo("#s2a-cam", { scale: 1.55, x: 145, y: 80 }, { scale: 1.62, x: 138, y: 74, duration: 1.0, ease: "power1.inOut" }, 2.00);
+    // Subtle lock-click jolt at 2.18s
+    tl.to("#s2a-cam", { y: 82, duration: 0.05, ease: "power2.out" }, 2.18);
+    tl.to("#s2a-cam", { y: 74, duration: 0.10, ease: "power2.out" }, 2.23);
+
+    // 2b: Single warm lamp clicks ON! Guilty shoulders + scissors glint
+    tl.fromTo("#s2b-lamp-veil", { opacity: 0.92 }, { opacity: 0.08, duration: 0.14, ease: "power4.out" }, 3.00);
+    tl.to("#s2b-lamp-veil", { opacity: 0.35, duration: 0.05 }, 3.16);
+    tl.to("#s2b-lamp-veil", { opacity: 0.0, duration: 0.12 }, 3.22);
+    tl.fromTo("#s2b-cam", { scale: 1.02, x: 0, y: 0 }, { scale: 1.16, x: -24, y: -12, duration: 3.0, ease: "power2.inOut" }, 3.00);
+    // Two metallic scissors blade glints synced with snip SFX
+    tl.fromTo("#s2b-glint1", { opacity: 0, scale: 0.3, rotation: -15 }, { opacity: 1, scale: 1.25, rotation: 25, duration: 0.16, ease: "power3.out" }, 3.55);
+    tl.to("#s2b-glint1", { opacity: 0, scale: 0.4, duration: 0.22, ease: "power2.in" }, 3.71);
+    tl.fromTo("#s2b-glint2", { opacity: 0, scale: 0.25, rotation: 10 }, { opacity: 0.95, scale: 1.15, rotation: 50, duration: 0.16, ease: "power3.out" }, 4.52);
+    tl.to("#s2b-glint2", { opacity: 0, scale: 0.35, duration: 0.24, ease: "power2.in" }, 4.68);
+
+    // ==================== BEAT 3: DARK HALLWAY STALKING (6.00–10.00s) ====================
+    // 3a: Low tracking shot creeping fuzzy socks + ladle (deterministic absolute y!)
+    tl.fromTo("#s3a-cam", { scale: 1.08, x: -22 }, { scale: 1.16, x: 18, duration: 1.75, ease: "power1.inOut" }, 6.00);
+    tl.fromTo("#s3a-cam", { y: 12 }, { y: -2, duration: 0.40, ease: "power1.out" }, 6.00);
+    tl.to("#s3a-cam", { y: 6, duration: 0.22, ease: "power1.inOut" }, 6.40);
+    tl.to("#s3a-cam", { y: -6, duration: 0.28, ease: "power1.out" }, 6.62);
+    tl.to("#s3a-cam", { y: 2, duration: 0.22, ease: "power1.inOut" }, 6.90);
+    tl.to("#s3a-cam", { y: -8, duration: 0.28, ease: "power1.out" }, 7.12);
+    tl.to("#s3a-cam", { y: -2, duration: 0.20, ease: "power1.inOut" }, 7.40);
+    tl.to("#s3a-cam", { y: -10, duration: 0.14, ease: "power1.out" }, 7.60);
+    tl.fromTo("#s3a-glow", { opacity: 0.35 }, { opacity: 0.9, duration: 0.24, yoyo: true, repeat: 5, ease: "sine.inOut" }, 6.00);
+
+    // 3b: Maya clutching ladle outside flickering door + moving shadow + THUD!
+    tl.fromTo("#s3b-cam", { scale: 1.02, x: 0, y: 0 }, { scale: 1.11, x: -10, y: 8, duration: 2.25, ease: "power2.inOut" }, 7.75);
+    tl.fromTo("#s3b-edge", { opacity: 0.22 }, { opacity: 0.85, duration: 0.18, yoyo: true, repeat: 9, ease: "sine.inOut" }, 7.75);
+    tl.fromTo("#s3b-shadow", { x: -40, opacity: 0 }, { x: 45, opacity: 0.85, duration: 0.45, ease: "power1.inOut" }, 8.15);
+    tl.to("#s3b-shadow", { opacity: 0, duration: 0.25 }, 8.60);
+    // Loud THUD shake at 8.65s!
+    const thudShake = [[8.65, -14, 12], [8.70, 12, -10], [8.75, -9, 7], [8.81, 6, -5], [8.87, -3, 2], [8.93, 0, 0]];
+    thudShake.forEach(([t, x, y]) => tl.to("#s3b-cam", { x, y, duration: 0.045, ease: "none" }, t));
+    // Heartbeat start pulse
+    tl.fromTo("#s3b-hb", { opacity: 0 }, { opacity: 0.48, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, 9.05);
+
+    // ==================== BEAT 4: HEARTBREAK (10.00–14.00s) ====================
+    tl.fromTo("#s4-cam", { scale: 1.01, y: 0 }, { scale: 1.18, y: 24, duration: 3.98, ease: "power2.inOut" }, 10.00);
+    // Glistening tear rolls slowly down Maya's cheek
+    tl.fromTo("#s4-tear", { opacity: 0, y: 0, scaleY: 0.7 }, { opacity: 0.95, y: 0, scaleY: 1.0, duration: 0.35, ease: "power2.out" }, 10.85);
+    tl.to("#s4-tear", { y: 92, scaleY: 1.25, duration: 2.35, ease: "power1.in" }, 11.20);
+    tl.to("#s4-tear", { opacity: 0, duration: 0.35 }, 13.55);
+    // Louder heartbeat vignette pulses (finish strictly inside 14.0s)
+    [10.2, 11.15, 12.05, 12.90, 13.45].forEach((t, idx) => {
+      tl.fromTo("#s4-hb", { opacity: 0 }, { opacity: 0.32 + idx * 0.08, duration: 0.14, ease: "power2.out" }, t);
+      tl.to("#s4-hb", { opacity: 0.08, duration: 0.34, ease: "power1.in" }, t + 0.14);
+    });
+
+    // ==================== BEAT 5: PEAK SUSPENSE (14.00–19.00s) ====================
+    // 5a: Extreme close-up brass key trembling + slow turn click
+    tl.fromTo("#s5a-cam", { scale: 1.06, rotation: 0, x: 0, y: 0 }, { scale: 1.19, duration: 2.63, ease: "power1.inOut" }, 14.00);
+    // Subtle trembling fingers (seeded small jitter)
+    for (let i = 0; i < 16; i++) {
+      const jt = 14.25 + i * 0.075;
+      const jx = (i % 2 === 0 ? -1 : 1) * (1.8 + (i % 3) * 0.8);
+      const jy = (i % 3 === 0 ? 1.5 : -1.2);
+      tl.to("#s5a-cam", { x: jx, y: jy, duration: 0.065, ease: "none" }, jt);
+    }
+    // Turn click rotation at 15.35s
+    tl.to("#s5a-cam", { x: 0, y: 0, rotation: -3.2, duration: 0.22, ease: "power2.inOut" }, 15.35);
+    tl.to("#s5a-cam", { rotation: 0, duration: 0.55, ease: "power2.out" }, 15.65);
+    tl.fromTo("#s5a-sliver", { opacity: 0.25 }, { opacity: 0.9, duration: 0.9, ease: "power2.in" }, 15.65);
+
+    // 5b: Door cracks open — golden wedge blooms wider & dust motes drift!
+    tl.fromTo("#s5b-cam", { scale: 1.02, x: 18 }, { scale: 1.16, x: -24, duration: 2.33, ease: "power2.inOut" }, 16.65);
+    tl.fromTo("#s5b-bloom", { opacity: 0.14, scaleX: 0.55 }, { opacity: 0.92, scaleX: 2.2, duration: 2.25, ease: "power2.in" }, 16.70);
+    dust5b.forEach((p, idx) => {
+      tl.fromTo(p.el, { x: 0, y: 0, opacity: p.op * 0.4 }, { x: p.dx, y: p.dy, opacity: p.op, duration: 2.05, ease: "sine.inOut" }, 16.65 + (idx % 5) * 0.05);
+    });
+
+    // ==================== BEAT 6: THE REVEAL (19.00–24.00s) ====================
+    // Warm golden flash-flood as door swings wide!
+    tl.fromTo("#fx-flash", { opacity: 0 }, { opacity: 0.92, duration: 0.12, ease: "power2.out", immediateRender: false }, 18.92);
+    tl.to("#fx-flash", { opacity: 0, duration: 0.55, ease: "power3.out" }, 19.04);
+
+    // 6a: Quick pull-back wide reveal (chaotic fairy-light floor!)
+    tl.fromTo("#s6a-cam", { scale: 1.24, y: -32 }, { scale: 1.0, y: 0, duration: 0.95, ease: "expo.out" }, 19.00);
+    tl.to("#s6a-cam", { scale: 1.05, duration: 1.78, ease: "sine.inOut" }, 19.95);
+    // Warm flickering candle halo
+    tl.fromTo("#s6a-candle", { scale: 0.92, opacity: 0.65 }, { scale: 1.18, opacity: 0.95, duration: 0.22, yoyo: true, repeat: 10, ease: "sine.inOut" }, 19.00);
+    bokeh6a.forEach((p, idx) => {
+      tl.fromTo(p.el, { y: 0, x: 0, opacity: p.op * 0.55 }, { y: p.dy, x: p.dx, opacity: p.op, duration: 2.45, ease: "sine.inOut" }, 19.00 + (idx % 4) * 0.06);
+    });
+
+    // 6b: Comedic punch-in straight on Leo's wide eyes, tape-on-nose & ring box!
+    tl.fromTo("#s6b-cam",
+      { scale: 1.88, x: 0, y: 120 },
+      { scale: 2.08, x: 4, y: 132, duration: 0.22, ease: "back.out(1.6)" },
+      21.75
+    );
+    tl.to("#s6b-cam", { scale: 2.15, duration: 1.85, ease: "sine.inOut" }, 22.00);
+    // Delicate comedic glint pop on the peeling silver tape tip at 22.15s!
+    tl.fromTo("#s6b-pop", { opacity: 0, scale: 0.25 }, { opacity: 0.95, scale: 1.15, duration: 0.18, ease: "back.out(2.0)" }, 22.15);
+    tl.to("#s6b-pop", { opacity: 0, scale: 0.35, duration: 0.26, ease: "power2.in" }, 22.33);
+    tl.fromTo("#s6b-candle", { scale: 0.95, opacity: 0.7 }, { scale: 1.2, opacity: 0.95, duration: 0.20, yoyo: true, repeat: 9, ease: "sine.inOut" }, 21.75);
+    bokeh6b.forEach((p) => {
+      tl.fromTo(p.el, { y: 0, x: 0 }, { y: p.dy, x: p.dx, duration: 2.2, ease: "sine.inOut" }, 21.75);
+    });
+
+    // ==================== BEAT 7: BUTTON (24.00–28.00s) ====================
+    // 7a: Warm golden light-flood on Maya (melting heartbreak into fairy-lit warmth!)
+    tl.fromTo("#fx-flash", { opacity: 0 }, { opacity: 0.48, duration: 0.14, ease: "power2.out", immediateRender: false }, 23.95);
+    tl.to("#fx-flash", { opacity: 0, duration: 0.45, ease: "power2.out" }, 24.09);
+    tl.fromTo("#s7a-warm-wash", { opacity: 0.1 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 24.00);
+    tl.fromTo("#s7a-gold", { opacity: 0.15 }, { opacity: 0.92, duration: 0.65, ease: "power2.out" }, 24.00);
+    tl.fromTo("#s7a-cam", { scale: 1.12, y: 12 }, { scale: 1.24, y: 28, duration: 1.73, ease: "power2.inOut" }, 24.00);
+    bokeh7a.forEach((p) => {
+      tl.fromTo(p.el, { y: 0, x: 0, opacity: p.op * 0.4 }, { y: p.dy, x: p.dx, opacity: p.op, duration: 1.7, ease: "sine.out" }, 24.00);
+    });
+
+    // 7b: Cozy shimmering macro on handmade cake, lit candle & diamond ring!
+    tl.fromTo("#s7b-cam",
+      { scale: 2.25, x: -120, y: -145 },
+      { scale: 2.48, x: -135, y: -162, duration: 1.23, ease: "power2.inOut" },
+      25.75
+    );
+    tl.fromTo("#s7b-candle", { scale: 0.95, opacity: 0.72 }, { scale: 1.22, opacity: 1, duration: 0.22, yoyo: true, repeat: 4, ease: "sine.inOut" }, 25.75);
+    ringSparks.forEach((el, idx) => {
+      tl.fromTo(el, { opacity: 0, scale: 0.2 }, { opacity: 0.95, scale: 1.15, duration: 0.26, ease: "power3.out" }, 25.80 + idx * 0.06);
+      tl.to(el, { opacity: 0, scale: 0.3, duration: 0.32, ease: "power2.in" }, 26.18 + idx * 0.06);
+    });
+
+    // 7c: Cheeky warm final peek button! Playful micro-bounce on final beat (27.32s)
+    tl.fromTo("#s7c-cam",
+      { scale: 1.12, x: -18, y: 12, rotation: 0 },
+      { scale: 1.22, x: -24, y: 18, duration: 0.30, ease: "power3.out" },
+      27.00
+    );
+    // Playful cheeky pop-zoom right on the final slurp accent!
+    tl.to("#s7c-cam", { scale: 1.32, rotation: -1.6, y: 24, duration: 0.16, ease: "back.out(2.2)" }, 27.30);
+    tl.to("#s7c-cam", { scale: 1.29, rotation: -1.0, duration: 0.48, ease: "power2.out" }, 27.46);
+    bokeh7c.forEach((p) => {
+      tl.fromTo(p.el, { y: 0, x: 0, opacity: p.op * 0.6 }, { y: p.dy * 0.6, x: p.dx, opacity: p.op, duration: 0.98, ease: "sine.out" }, 27.00);
+    });
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["main"] = tl;
+  </script>
+</body>
+</html>
